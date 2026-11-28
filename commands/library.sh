@@ -102,7 +102,6 @@ elif [[ "$is_recents" -eq 1 ]]; then
             get_all_library_items "$token" "playlists" > "$library"
             cat "$library" > "$raw_library"
             library="$raw_library"
-            echo -e "\nLoaded from Spotify" >&2
         fi
 
         # Find items that are in both

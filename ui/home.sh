@@ -191,9 +191,12 @@ while [[ $is_running -ne 0 ]]; do
             draw_topbar 2
             ((current_line+=3))
 
+            screen_height=$(tput lines)
+            image_width=$(( SCREEN_WIDTH / 2 < screen_height ? SCREEN_WIDTH / 2 : screen_height ))
+            image_indent=$( echo "scale=0; ($SCREEN_WIDTH - $image_width) / 2" | bc )
             print_commands $view_mode $is_playing $is_shuffle
             echo -e "\n\n"
-            indent_image $image_url $(( SCREEN_WIDTH / 2 )) $(( SCREEN_WIDTH / 4 )) 1
+            indent_image "$image_url" "$image_width" "$image_indent" 1
             echo;
             ((current_line+=( SCREEN_WIDTH / 2) + 2 + 1 ))
         # Otherwise, erase the last couple of lines and just redraw the progress
