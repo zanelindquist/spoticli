@@ -3,6 +3,17 @@ set -eo pipefail
 
 # Source functions
 PROJECT_ROOT="$(dirname "$(dirname "$(realpath "$0")")")"
+
+# Instantiate data folders if they aren't present
+data_folder="$PROJECT_ROOT/data"
+if [[ ! -d "$data_folder" ]]; then
+    mkdir -p "$data_folder"
+    mkdir -p "$data_folder/users"
+    mkdir -p "$data_folder/sessions"
+    mkdir -p "$data_folder/cache"
+    echo "" > "$data_folder/key_user_mappings"
+fi
+
 source "$PROJECT_ROOT/lib/user_mapping.sh"
 source "$PROJECT_ROOT/lib/fingerprint.sh"
 source "$PROJECT_ROOT/lib/images.sh"
@@ -26,8 +37,6 @@ if [[ -n "${SSH_ORIGINAL_COMMAND:-}" ]]; then
     echo "Remote commands are not supported."
     exit 1
 fi
-
-PROJECT_ROOT="$(dirname "$(dirname "$(realpath "$0")")")"
 
 # Get user's identity
 fingerprint_user fingerprint
