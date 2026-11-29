@@ -44,7 +44,7 @@ print_highlight() {
         printf "%${one_side_padding}s" ""
     elif [[ $5 == "center" ]]; then
         printf "%${center_padding}s" ""
-        echo -en $text
+        printf "%b" "$text"
         printf "%${center_padding}s" ""
     else
         echo -en $text
