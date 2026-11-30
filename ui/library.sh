@@ -28,6 +28,7 @@ print_middle_screen "$VIOLET" "Loading library..."
 library=$(mktemp)
 library_cache="$user_temp_dir/library_cache"
 library_search_cache="$user_temp_dir/library_search_cache"
+library_recents_cache="$user_temp_dir/library_recents_cache"
 # Hold a current playlist that we're viewing
 current_playlist="$user_temp_dir/current_playlist"
 playlist_search_cache="$user_temp_dir/playlist_search_cache"
@@ -53,7 +54,15 @@ print_commands() {
 }
 
 cache_library() {
-    "$PROJECT_ROOT/bin/spoticli" library $USER_ID -r -C -l 50 > "$library"
+    # Fetch library from cache or from Spotify
+    # If recents cache hasn't been updated in an hour, fetch some recents to see if we are missing a playlist
+    if [ -f "$library_recents_cache" ] && [ $(( $(date +%s) - $(stat -c %Y "$library_recents_cache") )) -gt 3600 ]; then
+        "$PROJECT_ROOT/bin/spoticli" library $USER_ID -r -C -R -l 50 > "$library"
+    else
+        "$PROJECT_ROOT/bin/spoticli" library $USER_ID -r -C -l 50 > "$library"
+    fi
+
+    # Rebuild library number:uri cache
     : > "$library_cache"
     index=1
     cat "$library" | jq -r '.[] | "\(.uri)::\(.name)"' | while IFS= read -r fields; do

@@ -39,7 +39,7 @@ is_all=0
 is_recents=0
 is_tracks=0
 use_cache=0
-get_recents=0
+fetch_recents=0
 
 while getopts ":o:l:art:CR" opt; do
     case "$opt" in
@@ -52,15 +52,15 @@ while getopts ":o:l:art:CR" opt; do
         'r')
             is_recents=1
             ;;
+        'R')
+            fetch_recents=0
+            ;;
         'a')
             is_all=1
             ;;
         'C')
             use_cache=1
             ;;
-        'R')
-            get_recents=1
-           ;;
         't')
             is_tracks=1
             uri="$OPTARG"
@@ -74,28 +74,23 @@ if [[ "$is_all" -eq 1 ]]; then
     get_library_items "$token" "playlists" $offset $limit
 elif [[ "$is_recents" -eq 1 ]]; then
     cache="$user_temp_dir/library_recents_cache"
+    # If there is no cache, create the cache
     if [[ ! -f "$cache" ]]; then
         echo "" > "$cache"
     fi
 
     library=$(mktemp)
     if [[ "$use_cache" -eq 1 ]]; then
+        # Fetch new recent playlist from the user's playlists (-R)
         recents=$(mktemp)
-        # Get the context URIs 
-        # Support request caching so we don't get rate limited
-        # now=$(date +%s)
-        # modified=$(stat -c %Y "$raw_library")
-        #
-        # if (( now - modified > 7200 )); then
-        #   echo "Modified more than 2 hours ago"
-        # fi
-        if [[ "$get_recents" -eq 1 ]]; then
-            get_recent_tracks "$token" 50 | jq -r ".items | unique_by(.context.uri) | map(select(.context != null))" > "$recents"
+        if [[ "$fetch_recents" -eq 1 ]]; then
+            get_recent_tracks "$token" "$limit" | jq -r ".items | unique_by(.context.uri) | map(select(.context != null))" > "$recents"
         else
             echo "[]" > "$recents"
         fi
         # Get the items from the library
         # TODO: Clear library cache every now and then or give the user the option to do that
+        # Only ever really fetch the raw library once
         if [[ -s "$raw_library" ]]; then
             library="$raw_library"
         else
@@ -137,6 +132,7 @@ elif [[ "$is_recents" -eq 1 ]]; then
     # Now, return the library
 
     lib_string=$(cat "$library")
+    rm "$library"
     echo "$lib_string"
 elif [[ "$is_tracks" -eq 1 ]]; then
     get_playlist_tracks "$token" "$uri"
